@@ -1,0 +1,21 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "enginerd-skills",
+  "description": "Skills for post-hoc requirement capture and other agent-augmented coding workflows.",
+  "owner": {
+    "name": "enginerd-kr",
+    "email": "enginerd.kr@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "product-instructions-document",
+      "description": "Capture business rules and non-obvious decisions baked into recently-written code into a durable `pid/` folder — the post-hoc inverse of a PRD.",
+      "author": {
+        "name": "enginerd-kr",
+        "email": "enginerd.kr@gmail.com"
+      },
+      "category": "development",
+      "source": "./plugins/product-instructions-document"
+    }
+  ]
+}
