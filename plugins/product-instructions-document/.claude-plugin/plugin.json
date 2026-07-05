@@ -1,5 +1,6 @@
 {
   "name": "product-instructions-document",
+  "version": "0.1.1",
   "description": "Capture business rules and non-obvious decisions baked into recently-written code into a durable `pid/` folder — the post-hoc inverse of a PRD. Triggers when the user describes shipped code containing rate limits, quotas, idempotency, state machines, refund/cancel windows, counting semantics, or other rules a future dev or agent could silently violate.",
   "author": {
     "name": "enginerd-kr",

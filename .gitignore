@@ -1,5 +1,6 @@
 .claude/
 .mypy_cache/
+.DS_Store
 *.skill
 __pycache__/
 *.pyc

@@ -36,6 +36,8 @@ PID stores **durable, reusable rules** that future code can violate. Three categ
 
 If a candidate fits one of the above better, route it there.
 
+**Refactors are a nuance, not a blanket skip.** A refactor that leaves behavioral rules unchanged yields no PID. But if a refactor *establishes a new invariant* future code can violate — e.g. "register the card in both places or it silently breaks" — that invariant is capturable. The trigger is the new rule, not the refactor itself.
+
 ## The future-coupling gate
 
 Before writing a PID, ask:
@@ -61,7 +63,7 @@ pid/
     └── NNN-slug.md    # T-001-stripe-refund-idempotency.md
 ```
 
-**Classification rule**: If PM, customer support, or a non-developer would need to know this rule, it goes in `product/`. Otherwise `technical/`. Internal runtime behavior with user-visible effects (e.g., session timeout) usually goes in `product/` because support fields questions about it.
+**Classification rule**: Classify by **who can act on the rule**, not by whether its effect is visible. If PM, customer support, or a non-developer would need to know this rule, it goes in `product/`. Otherwise `technical/`. Internal runtime behavior with user-visible effects (e.g., session timeout) usually goes in `product/` because support fields questions about it — but a rule only a developer can honor (e.g. "keep the value inside the card payload") stays in `technical/` even when violating it is user-visible. The user-facing *effect* of that rule ("users never see which variant they got") may separately warrant its own `product/` entry written at product abstraction.
 
 Numbering is independent per folder. Frontmatter IDs use prefix: `P-001`, `T-001`.
 
@@ -77,11 +79,11 @@ These show up repeatedly in real code but rarely make it into documentation. Wat
 
 ## Workflow
 
-1. **Identify candidates** in the change you just made or reviewed. For each, run the future-coupling gate.
+1. **Identify candidates** in the change you just made or reviewed. For each candidate, state the gate question and your yes/no *before writing anything* — "Would a future dev or agent violate this without the rule? → yes / no." A candidate that isn't gated on the record does not get a file.
 2. **Check existing PIDs.** Read `pid/README.md` if it exists. If a related entry exists, decide: update, supersede, or new file (see next section).
 3. **Classify** (product vs technical) and pick the next number in that folder.
 4. **Write the file** using the template below. Use the current system date for `discovered`.
-5. **Regenerate the README**: run `python scripts/build_readme.py` (the script is bundled with this skill — see below). Do not hand-edit README.md, since it drifts.
+5. **Regenerate the README**: the script lives in *this skill's* `scripts/` directory, not in the project. Invoke the skill's copy and pass the project's `pid/` path explicitly to avoid any cwd ambiguity: `python <skill-dir>/scripts/build_readme.py <project>/pid`. (With no argument it falls back to `./pid` relative to the current directory.) Do not hand-edit README.md, since it drifts.
 6. **Tell the user** what you captured and where, in one or two sentences.
 
 If `pid/` doesn't exist, create it on first use.
@@ -107,13 +109,33 @@ discovered: 2026-05-08
 ---
 
 ## Context
-One sentence on the situation that surfaced this rule.
+The situation, naming the concrete failure this rule prevents.
 
 ## Policy
-One or two declarative sentences. State the rule, not the deliberation.
+One or two declarative sentences — the rule, not the deliberation.
 
 ## Scope
-One sentence on where this applies.
+Where this applies.
+```
+
+A filled example (technical entry) — note how Context names the failure, Policy carries a navigational anchor, and every section stays one to two sentences:
+
+```markdown
+---
+id: T-002
+title: The chosen layout variant never leaves the card payload
+status: active
+discovered: 2026-07-05
+---
+
+## Context
+Which layout a card renders is A/B-tested; earlier the user-facing assistant read that value and narrated "this variant is compare, so…" straight to the user.
+
+## Policy
+Card data-fetch tools shape their result through one function (`shape_card_result`); the chosen variant lives only inside `card_data`, never at the response top level or in a prose answer.
+
+## Scope
+Every card data-fetch tool. New tools must route through the same function.
 ```
 
 ## Abstraction level
@@ -128,11 +150,14 @@ PID describes **intent**, not implementation. Specific identifiers, formats, and
 
 If the abstract version is too vague to be useful, the rule may be implementation detail rather than policy — skip it.
 
+**Navigational anchors are the exception.** Naming the stable module, function, or config file a reader should open (e.g. "routed through `shape_card_result`", "registered in both `CARD_TYPES` and `CARD_SERVERS`") is encouraged — that is *where to verify the rule*, not a drift-prone format. Avoid volatile specifics (key formats, literal string values), not the names that let a future reader find and confirm the code.
+
 ## Writing rules
 
 These exist because PID's value is being **fast to write, fast to scan, trusted as ground truth**. Long prose erodes all three.
 
 - **Short, declarative sentences.** Each section is one or two sentences. If you need more, you probably have two policies — split them.
+- **Self-containment test — the floor beneath brevity.** A reader with no access to the originating conversation must be able to (a) understand the rule and (b) know where in the code to verify it. Terseness that fails either test has cut too far. Brevity serves fast scanning, not obscurity; naming the failure it prevents (Context) and the code that enforces it (an anchor) is what keeps a one-line rule legible months later.
 - **State, don't explain.** "Sessions expire after 30 minutes" — not "we decided to expire sessions because we considered several options...". Context is the *situation*, not the *deliberation*.
 - **No code blocks, SQL, schemas, or diagrams.** Inline backticks for short identifiers are fine; fenced blocks are not. The discipline of describing a rule without showing code forces the right level of abstraction.
 - **No alternatives-considered or pros/cons.** That's an RFC's job.
@@ -143,4 +168,4 @@ These exist because PID's value is being **fast to write, fast to scan, trusted 
 
 ## Bundled script
 
-`scripts/build_readme.py` regenerates `pid/README.md` by reading the frontmatter (`id`, `title`, `status`) of every file in `pid/product/` and `pid/technical/`. Run it after creating, updating, or superseding any PID file. Treat README as a cache, not a source of truth — if it drifts, regenerate.
+`scripts/build_readme.py` (in this skill's directory, not the project's) regenerates `pid/README.md` by reading the frontmatter (`id`, `title`, `status`) of every file in `pid/product/` and `pid/technical/`. It resolves the `pid/` folder from its first argument, falling back to `./pid` under the current directory — so pass `<project>/pid` explicitly. Run it after creating, updating, or superseding any PID file. Treat README as a cache, not a source of truth — if it drifts, regenerate.
